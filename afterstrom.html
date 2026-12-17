@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>To Tanya — From Mirra</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #030307;
+      color: #f0f4f8;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      position: relative;
+      user-select: none;
+    }
+
+    /* Fullscreen Canvas for Stars, Thunder, Smoke Burst */
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #stars-canvas { z-index: 1; }
+    #effects-canvas { z-index: 10; }
+
+    /* Foggy Background Layers */
+    .fog-container {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: background 1.5s ease;
+    }
+
+    .fog-layer {
+      position: absolute;
+      width: 160%;
+      height: 160%;
+      top: -30%;
+      left: -30%;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.45;
+      animation: drift 18s ease-in-out infinite alternate;
+      transition: background 1.5s ease, opacity 1.5s ease;
+    }
+
+    /* Stage 1 Fog: Black & Blue */
+    .fog-1 {
+      background: radial-gradient(circle at 30% 40%, rgba(18, 72, 180, 0.55), transparent 55%),
+                  radial-gradient(circle at 70% 65%, rgba(6, 26, 78, 0.65), transparent 60%);
+    }
+
+    .fog-2 {
+      background: radial-gradient(circle at 75% 25%, rgba(30, 100, 220, 0.4), transparent 50%),
+                  radial-gradient(circle at 20% 80%, rgba(10, 40, 110, 0.5), transparent 55%);
+      animation-duration: 24s;
+      animation-direction: alternate-reverse;
+    }
+
+    /* Stage 2 Fog: Black, Red & Blue */
+    body.stage-letter .fog-1 {
+      background: radial-gradient(circle at 25% 35%, rgba(190, 20, 50, 0.5), transparent 55%),
+                  radial-gradient(circle at 75% 70%, rgba(15, 70, 190, 0.55), transparent 60%);
+    }
+
+    body.stage-letter .fog-2 {
+      background: radial-gradient(circle at 75% 25%, rgba(160, 15, 45, 0.4), transparent 50%),
+                  radial-gradient(circle at 20% 80%, rgba(25, 110, 235, 0.45), transparent 55%);
+    }
+
+    @keyframes drift {
+      0% { transform: translate(-4%, -3%) scale(1); }
+      50% { transform: translate(3%, 4%) scale(1.06); }
+      100% { transform: translate(-2%, 2%) scale(1.02); }
+    }
+
+    /* Thunder Flash Overlay */
+    #lightning-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(160, 210, 255, 0.85), rgba(30, 100, 255, 0.35), transparent 75%);
+      opacity: 0;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Pages */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: opacity 1s ease, transform 1s ease;
+      padding: 20px;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04);
+    }
+
+    /* Stage 1: Intro Thunder & Title */
+    .title-text {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.8rem, 8vw, 6.2rem);
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-align: center;
+      color: #eaf4ff;
+      text-shadow:
+        0 0 15px rgba(130, 195, 255, 0.8),
+        0 0 35px rgba(40, 120, 255, 0.7),
+        0 0 70px rgba(20, 80, 220, 0.5);
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 1.4s ease, transform 1.4s ease;
+      margin-bottom: 36px;
+    }
+
+    .title-text.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .premium-btn {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f0f6ff;
+      background: linear-gradient(135deg, rgba(15, 25, 45, 0.85), rgba(5, 8, 18, 0.92));
+      border: 1.5px solid rgba(205, 218, 235, 0.75);
+      padding: 16px 38px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow:
+        0 0 20px rgba(180, 210, 255, 0.25),
+        inset 0 0 12px rgba(255, 255, 255, 0.08);
+      transition: all 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .premium-btn:hover {
+      border-color: #ffffff;
+      box-shadow:
+        0 0 30px rgba(100, 170, 255, 0.55),
+        inset 0 0 16px rgba(255, 255, 255, 0.18);
+      transform: translateY(-2px);
+    }
+
+    #intro-btn {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    #intro-btn.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Stage 2: Envelope / Letter Box */
+    .envelope-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      cursor: pointer;
+      transition: all 0.6s ease;
+    }
+
+    .envelope-wrapper.hidden {
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .envelope {
+      width: 280px;
+      height: 180px;
+      background: linear-gradient(145deg, rgba(16, 18, 28, 0.92), rgba(7, 8, 14, 0.96));
+      border: 1.5px solid rgba(215, 224, 238, 0.7);
+      border-radius: 12px;
+      position: relative;
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.8),
+        0 0 35px rgba(190, 30, 60, 0.25),
+        0 0 35px rgba(30, 110, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .envelope:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow:
+        0 25px 65px rgba(0, 0, 0, 0.9),
+        0 0 45px rgba(210, 40, 75, 0.4),
+        0 0 45px rgba(45, 130, 255, 0.4);
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 140px solid transparent;
+      border-right: 140px solid transparent;
+      border-top: 98px solid rgba(220, 228, 240, 0.14);
+      filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.15));
+    }
+
+    .wax-seal {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #e5e9f0, #7d8694);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 20px rgba(220, 230, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      color: #0b0d14;
+      font-size: 1.2rem;
+      z-index: 2;
+    }
+
+    .tap-hint {
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.2em;
+      color: rgba(220, 230, 245, 0.8);
+      text-transform: uppercase;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    /* Opened Letter Card */
+    .letter-card {
+      max-width: 620px;
+      width: 100%;
+      background: linear-gradient(155deg, rgba(14, 15, 24, 0.88), rgba(6, 7, 12, 0.94));
+      border: 1.5px solid rgba(215, 225, 240, 0.72);
+      border-radius: 18px;
+      padding: 42px 36px;
+      box-shadow:
+        0 25px 70px rgba(0, 0, 0, 0.85),
+        0 0 40px rgba(190, 25, 55, 0.22),
+        0 0 40px rgba(25, 100, 240, 0.22),
+        inset 0 0 25px rgba(255, 255, 255, 0.04);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(30px) scale(0.95);
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .letter-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .letter-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.35rem, 3vw, 1.75rem);
+      line-height: 1.7;
+      color: #f3f6fb;
+      margin-bottom: 34px;
+      word-break: break-word;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.15);
+    }
+
+    .buttons-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      min-height: 80px;
+    }
+
+    .silver-choice-btn {
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #f5f8fc;
+      background: linear-gradient(135deg, rgba(22, 24, 36, 0.92), rgba(8, 9, 15, 0.96));
+      border: 1.5px solid #d4dde8;
+      padding: 14px 28px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow:
+        0 0 16px rgba(210, 222, 240, 0.22),
+        inset 0 0 10px rgba(255, 255, 255, 0.08);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  padding 0.35s ease,
+                  font-size 0.35s ease,
+                  opacity 0.3s ease,
+                  box-shadow 0.3s ease;
+    }
+
+    #accept-btn:hover {
+      box-shadow:
+        0 0 28px rgba(100, 170, 255, 0.55),
+        0 0 18px rgba(255, 255, 255, 0.4);
+    }
+
+    #reject-btn:hover {
+      box-shadow:
+        0 0 24px rgba(220, 45, 75, 0.5),
+        0 0 12px rgba(255, 255, 255, 0.3);
+    }
+
+    #accept-status {
+      margin-top: 22px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.35rem;
+      font-style: italic;
+      color: #dbe8ff;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    #accept-status.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Foggy Atmosphere -->
+  <div class="fog-container">
+    <div class="fog-layer fog-1"></div>
+    <div class="fog-layer fog-2"></div>
+  </div>
+
+  <!-- Background Silver Stars Canvas -->
+  <canvas id="stars-canvas"></canvas>
+
+  <!-- Thunder / Burst Particles Canvas -->
+  <canvas id="effects-canvas"></canvas>
+
+  <!-- Screen Flash for Thunder -->
+  <div id="lightning-flash"></div>
+
+  <!-- Stage 1: Thunder Intro -->
+  <section id="intro-screen" class="screen">
+    <h1 id="tanya-title" class="title-text">TO TANYA</h1>
+    <button id="intro-btn" class="premium-btn">apology website from Mirra</button>
+  </section>
+
+  <!-- Stage 2: Letter Box & Opened Letter -->
+  <section id="letter-screen" class="screen hidden">
+    <div id="envelope-wrapper" class="envelope-wrapper">
+      <div class="envelope">
+        <div class="envelope-flap"></div>
+        <div class="wax-seal">M</div>
+      </div>
+      <span class="tap-hint">Click the letter box to open</span>
+    </div>
+
+    <div id="letter-card" class="letter-card">
+      <p class="letter-text">
+        To Tanya, This is an applogy letter from Mirra. For the first time I made a website that is not pink. Hiiiiiiiiii Tanyaaaa, I madeeeeeeeeeeeeeeeeeeeee ittttt forrr uuuuu
+      </p>
+      <div class="buttons-row">
+        <button id="accept-btn" class="silver-choice-btn">apology accepted</button>
+        <button id="reject-btn" class="silver-choice-btn">apology rejected</button>
+      </div>
+      <div id="accept-status">Thank you, Tanya! Silver stars &amp; peace from Mirra.</div>
+    </div>
+  </section>
+
+  <script>
+    const starsCanvas = document.getElementById('stars-canvas');
+    const starsCtx = starsCanvas.getContext('2d');
+    const effectsCanvas = document.getElementById('effects-canvas');
+    const effectsCtx = effectsCanvas.getContext('2d');
+
+    let width, height;
+    let stars = [];
+    let particles = [];
+    let bolts = [];
+
+    function resize() {
+      width = starsCanvas.width = effectsCanvas.width = window.innerWidth;
+      height = starsCanvas.height = effectsCanvas.height = window.innerHeight;
+      createStars();
+    }
+
+    function createStars() {
+      stars = [];
+      const count = Math.floor((width * height) / 4800);
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.8 + 0.4,
+          alpha: Math.random(),
+          speed: Math.random() * 0.02 + 0.005,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function drawStars(time) {
+      starsCtx.clearRect(0, 0, width, height);
+      for (const s of stars) {
+        const twinkle = 0.35 + 0.65 * Math.sin(time * s.speed + s.phase);
+        starsCtx.beginPath();
+        starsCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        starsCtx.fillStyle = `rgba(225, 235, 250, ${twinkle})`;
+        starsCtx.shadowBlur = s.r * 5;
+        starsCtx.shadowColor = '#dce8ff';
+        starsCtx.fill();
+      }
+      starsCtx.shadowBlur = 0;
+    }
+
+    // Lightning Bolt Generator
+    function triggerLightning() {
+      const flash = document.getElementById('lightning-flash');
+      flash.style.transition = 'none';
+      flash.style.opacity = '0.9';
+      setTimeout(() => {
+        flash.style.transition = 'opacity 0.55s ease-out';
+        flash.style.opacity = '0';
+      }, 60);
+
+      const startX = width * (0.2 + Math.random() * 0.6);
+      const segments = [];
+      let x = startX;
+      let y = 0;
+      while (y < height * 0.85) {
+        const nextX = x + (Math.random() - 0.5) * 90;
+        const nextY = y + Math.random() * 55 + 25;
+        segments.push({ x1: x, y1: y, x2: nextX, y2: nextY });
+        x = nextX;
+        y = nextY;
+      }
+      bolts.push({ segments, life: 1 });
+    }
+
+    function drawBolts() {
+      for (let i = bolts.length - 1; i >= 0; i--) {
+        const b = bolts[i];
+        effectsCtx.save();
+        effectsCtx.strokeStyle = `rgba(190, 230, 255, ${b.life})`;
+        effectsCtx.shadowColor = '#2f80ff';
+        effectsCtx.shadowBlur = 22;
+        effectsCtx.lineWidth = 3.2 * b.life;
+        effectsCtx.beginPath();
+        b.segments.forEach(seg => {
+          effectsCtx.moveTo(seg.x1, seg.y1);
+          effectsCtx.lineTo(seg.x2, seg.y2);
+        });
+        effectsCtx.stroke();
+        effectsCtx.restore();
+
+        b.life -= 0.045;
+        if (b.life <= 0) bolts.splice(i, 1);
+      }
+    }
+
+    // Helper: Draw Star Shape
+    function drawStarShape(ctx, cx, cy, spikes, outerR, innerR) {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Helper: Draw Heart Shape
+    function drawHeartShape(ctx, cx, cy, size) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + size * 0.35);
+      ctx.bezierCurveTo(cx, cy, cx - size, cy, cx - size, cy + size * 0.4);
+      ctx.bezierCurveTo(cx - size, cy + size * 0.9, cx, cy + size * 1.25, cx, cy + size * 1.45);
+      ctx.bezierCurveTo(cx, cy + size * 1.25, cx + size, cy + size * 0.9, cx + size, cy + size * 0.4);
+      ctx.bezierCurveTo(cx + size, cy, cx, cy, cx, cy + size * 0.35);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Burst Effect: Silver Stars, Silver Hearts, Black/Red/Blue Smoke
+    function createBurst(cx, cy) {
+      // Smoke puffs
+      const smokeColors = [
+        'rgba(8, 8, 12, ',
+        'rgba(180, 20, 50, ',
+        'rgba(20, 85, 220, '
+      ];
+      for (let i = 0; i < 45; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 4.5 + 0.8;
+        particles.push({
+          type: 'smoke',
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.5,
+          size: Math.random() * 42 + 24,
+          life: 1,
+          decay: Math.random() * 0.012 + 0.008,
+          color: smokeColors[Math.floor(Math.random() * smokeColors.length)]
+        });
+      }
+
+      // Silver Stars & Hearts
+      for (let i = 0; i < 55; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 7.5 + 2;
+        particles.push({
+          type: Math.random() > 0.45 ? 'star' : 'heart',
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: Math.random() * 9 + 6,
+          life: 1,
+          decay: Math.random() * 0.014 + 0.008,
+          gravity: 0.08
+        });
+      }
+    }
+
+    function drawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.type === 'smoke') {
+          p.size += 0.9;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          effectsCtx.save();
+          effectsCtx.beginPath();
+          const grad = effectsCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+          grad.addColorStop(0, `${p.color}${p.life * 0.55})`);
+          grad.addColorStop(1, `${p.color}0)`);
+          effectsCtx.fillStyle = grad;
+          effectsCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          effectsCtx.fill();
+          effectsCtx.restore();
+        } else {
+          p.vy += p.gravity;
+          effectsCtx.save();
+          effectsCtx.fillStyle = `rgba(225, 232, 242, ${p.life})`;
+          effectsCtx.shadowColor = '#ffffff';
+          effectsCtx.shadowBlur = 12;
+          if (p.type === 'star') {
+            drawStarShape(effectsCtx, p.x, p.y, 5, p.size, p.size * 0.45);
+          } else {
+            drawHeartShape(effectsCtx, p.x, p.y, p.size * 0.75);
+          }
+          effectsCtx.restore();
+        }
+
+        p.life -= p.decay;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    function animate(time) {
+      drawStars(time * 0.05);
+      effectsCtx.clearRect(0, 0, width, height);
+      drawBolts();
+      drawParticles();
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(animate);
+
+    // --- Stage 1: Intro Sequence ---
+    const tanyaTitle = document.getElementById('tanya-title');
+    const introBtn = document.getElementById('intro-btn');
+    const introScreen = document.getElementById('intro-screen');
+    const letterScreen = document.getElementById('letter-screen');
+
+    setTimeout(() => triggerLightning(), 400);
+    setTimeout(() => {
+      triggerLightning();
+      tanyaTitle.classList.add('visible');
+    }, 950);
+    setTimeout(() => {
+      introBtn.classList.add('visible');
+    }, 1850);
+
+    // Transition to Stage 2
+    introBtn.addEventListener('click', () => {
+      document.body.classList.add('stage-letter');
+      introScreen.classList.add('hidden');
+      letterScreen.classList.remove('hidden');
+    });
+
+    // --- Stage 2: Envelope Open ---
+    const envelopeWrapper = document.getElementById('envelope-wrapper');
+    const letterCard = document.getElementById('letter-card');
+
+    envelopeWrapper.addEventListener('click', () => {
+      envelopeWrapper.classList.add('hidden');
+      setTimeout(() => {
+        letterCard.classList.add('visible');
+      }, 250);
+    });
+
+    // --- Buttons Interaction ---
+    const acceptBtn = document.getElementById('accept-btn');
+    const rejectBtn = document.getElementById('reject-btn');
+    const acceptStatus = document.getElementById('accept-status');
+
+    let rejectClicks = 0;
+    let acceptScale = 1;
+    let rejectScale = 1;
+
+    rejectBtn.addEventListener('click', () => {
+      rejectClicks++;
+
+      if (rejectClicks < 3) {
+        rejectScale -= 0.25;
+        acceptScale += 0.22;
+        rejectBtn.style.transform = `scale(${rejectScale})`;
+        acceptBtn.style.transform = `scale(${acceptScale})`;
+      } else {
+        // 3rd click: Burst into silver stars, hearts, and black/red/blue smoke
+        const rect = rejectBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        createBurst(cx, cy);
+        rejectBtn.style.display = 'none';
+
+        acceptScale = 1.45;
+        acceptBtn.style.transform = `scale(${acceptScale})`;
+      }
+    });
+
+    acceptBtn.addEventListener('click', () => {
+      const rect = acceptBtn.getBoundingClientRect();
+      createBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      acceptStatus.classList.add('visible');
+      rejectBtn.style.display = 'none';
+      acceptBtn.style.transform = 'scale(1.15)';
+    });
+  </script>
+</body>
+</html>
